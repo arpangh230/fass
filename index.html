@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ওড়না মেলা(AGC )</title>
+    <title>ফ্যাশনফ্লো প্রো (IndexedDB)</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <!-- JsBarcode লাইব্রেরি যোগ করা হয়েছে (ধাপ ২.১) -->
+    <!-- JsBarcode লাইব্রেরি যোগ করা হয়েছে -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <!-- INSERTION POINT -->
     <script>
@@ -947,6 +947,27 @@
             font-weight: 600;
             color: var(--light-blue);
         }
+        .product-card .print-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 10px;
+            margin-bottom: 5px;
+        }
+        .product-card .print-actions input {
+            padding: 6px;
+            width: 50px;
+            text-align: center;
+            margin: 0;
+            border: 1px solid var(--border-color);
+            background-color: #2b3a4f;
+            color: var(--text-light);
+        }
+        .product-card .print-actions button {
+            padding: 6px 10px;
+            font-size: 13px;
+        }
 
 
         .product-filters {
@@ -1347,17 +1368,47 @@
                 background: white;
                 font-family: 'Noto Sans Bengali', Arial, sans-serif;
             }
-            #print-area.barcode-label-print {
-                padding: 5px; /* for small labels */
-                width: 40mm;
-                height: 25mm;
+            /* New Print Style for multiple labels */
+             #print-area.barcode-label-print-multiple {
+                padding: 0;
+                width: 100%; 
+                height: auto;
                 font-size: 8px;
-                overflow: hidden;
+                overflow: visible;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+                align-items: flex-start;
             }
-             #print-area.barcode-label-print svg {
-                max-width: 100%;
-                height: 100%;
+
+            #print-area.barcode-label-print-multiple .single-barcode-label {
+                width: 40mm !important; /* Fixed width, adjust as needed */
+                height: 25mm !important; /* Fixed height, adjust as needed */
+                box-sizing: border-box;
+                border: 1px solid #000 !important;
+                margin: 1mm; /* Small margin for cutting */
+                padding: 2px;
+                display: block;
+                page-break-inside: avoid;
+                float: left; /* Helps layout */
+                color: black !important;
+                background: white !important;
             }
+            #print-area.barcode-label-print-multiple .single-barcode-label * {
+                visibility: visible;
+                color: black !important;
+                background: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            #print-area.barcode-label-print-multiple .single-barcode-label svg {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+            /* End New Print Style */
+
+
             #print-area h2, #print-area h3, #print-area h4, #print-area p, #print-area table, #print-area img {
                 visibility: visible;
                 color: black !important;
@@ -1510,7 +1561,7 @@
                         </datalist>
 
                         <label for="product-serial">পন্যের S/N (স্বয়ংক্রিয়ভাবে তৈরি হবে):</label>
-                        <!-- ধাপ ২.৩: সিরিয়াল নম্বর ইনপুটকে read-only করা হয়েছে -->
+                        <!-- সিরিয়াল নম্বর ইনপুটকে read-only করা হয়েছে -->
                         <input type="text" id="product-serial" placeholder="সিরিয়াল নম্বর" readonly>
 
                         <label for="product-unit">ইউনিট / প্যাকেজিং:</label>
@@ -1565,7 +1616,7 @@
 
                 <h3><i class="fas fa-list"></i> সকল পণ্য</h3>
                 <div class="product-filters">
-                    <!-- ধাপ ২.৫: SN সার্চ সহ আপডেট -->
+                    <!-- SN সার্চ সহ আপডেট -->
                     <input type="text" id="product-search" placeholder="পণ্য খুঁজুন (নাম, ID, S/N বা বারকোড)...">
                     <select id="product-category-filter">
                         <option value="">সকল ক্যাটাগরি</option>
@@ -1629,7 +1680,7 @@
                 </div>
 
                 <div class="pos-input">
-                    <!-- ধাপ ২.৬: বারকোড স্ক্যানিং এর জন্য ইনপুট -->
+                    <!-- বারকোড স্ক্যানিং এর জন্য ইনপুট -->
                     <input type="text" id="pos-product-search" placeholder="পণ্য খুঁজুন (নাম, ID, S/N বা স্ক্যান বারকোড)">
                     <button id="pos-add-to-cart-btn"><i class="fas fa-cart-plus"></i> কার্টে যোগ করুন</button>
                 </div>
@@ -2467,54 +2518,69 @@
             return prefix + Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
         }
         
-        // ধাপ ২.৩: সিরিয়াল নম্বর জেনারেশন ফাংশনটিকে সহজ করা হয়েছে (এখন শুধু ইউনিক আইডি রিটার্ন করে)
+        // সিরিয়াল নম্বর জেনারেশন ফাংশন (সরলীকৃত)
         function generateProductSN(productId) {
              // Simple unique identifier for barcode. Use a shortened portion of the unique ID.
              return `FFP-${productId.slice(-7).toUpperCase()}`;
         }
         
-        // ধাপ ২.৪: বারকোড লেবেল প্রিন্ট ফাংশন
-        function printBarcodeLabel(productId) {
+        // বারকোড লেবেল প্রিন্ট করার জন্য একক লেবেল তৈরি করে
+        function generateSingleBarcodeHtml(product, shopSettings) {
+            const tempDiv = document.createElement('div');
+            const svgElement = document.createElement('svg');
+            tempDiv.appendChild(svgElement);
+
+            try {
+                 JsBarcode(svgElement, product.serialNumber, {
+                    format: "CODE128",
+                    displayValue: true,
+                    text: product.serialNumber,
+                    fontSize: 8,
+                    width: 1, 
+                    height: 20
+                });
+            } catch (e) {
+                 console.error('Barcode generation failed:', e);
+                 return `<div class="single-barcode-label" style="text-align: center; line-height: 1.2; box-sizing: border-box; width: 40mm; height: 25mm; border: 1px solid #ccc; margin: 2px; padding: 2px; page-break-inside: avoid;">Error</div>`;
+            }
+
+
+            const barcodeSvgHtml = svgElement.outerHTML;
+            const logoHtml = shopSettings.logoUrl ? `<img src="${shopSettings.logoUrl}" style="max-height:12px; display: block; margin: 0 auto;">` : '';
+
+            return `
+                <div class="single-barcode-label" style="text-align: center; line-height: 1.2; box-sizing: border-box; width: 40mm; height: 25mm; margin: 0; padding: 2px; page-break-inside: avoid; display: block;">
+                    <div style="font-size: 7px; font-weight: bold; margin-bottom: 1px; color: black !important;">${shopSettings.name.substring(0, 20)}</div>
+                    ${logoHtml}
+                    <div style="font-size: 8px; font-weight: bold; margin: 1px 0; color: black !important;">${product.name.substring(0, 15)}</div>
+                    <div style="font-size: 7px; color: black !important;">৳ ${product.price.toLocaleString()}</div>
+                    ${barcodeSvgHtml}
+                </div>
+            `;
+        }
+
+        // বারকোড লেবেল প্রিন্ট ফাংশন (পরিমাণ সহ)
+        function printBarcodeLabel(productId, quantity = 1) {
             const product = products.find(p => p.id === productId);
             if (!product || !product.serialNumber) {
                 alert('পণ্য বা SN পাওয়া যায়নি!');
                 return;
             }
-
-            // Create a temporary SVG element to generate the barcode
-            const svgElement = document.createElement('svg');
-            try {
-                // Generate the barcode using the Serial Number as the value
-                JsBarcode(svgElement, product.serialNumber, {
-                    format: "CODE128",
-                    displayValue: true,
-                    text: product.serialNumber, // Use SN as main text
-                    fontSize: 8,
-                    width: 1, // thinner bars for small labels
-                    height: 20
-                });
-            } catch (e) {
-                 alert('বারকোড জেনারেশনে সমস্যা হয়েছে।');
-                 console.error(e);
+            if (quantity <= 0) {
+                 alert('অনুগ্রহ করে বৈধ পরিমাণ দিন।');
                  return;
             }
 
-            const barcodeSvgHtml = svgElement.outerHTML;
-            const logoHtml = shopSettings.logoUrl ? `<img src="${shopSettings.logoUrl}" style="max-height:12px; display: block; margin: 0 auto;">` : '';
+            let allLabelsHtml = '';
+            for (let i = 0; i < quantity; i++) {
+                allLabelsHtml += generateSingleBarcodeHtml(product, shopSettings);
+            }
+            
+            // Outer container handles layout in print mode
+            const printContent = `<div style="display: flex; flex-wrap: wrap; gap: 0;">${allLabelsHtml}</div>`;
 
-
-            const printContent = `
-                <div style="text-align: center; line-height: 1.2;">
-                    <div style="font-size: 8px; font-weight: bold; margin-bottom: 2px;">${shopSettings.name.substring(0, 20)}</div>
-                    ${logoHtml}
-                    <div style="font-size: 10px; font-weight: bold; margin: 2px 0;">${product.name.substring(0, 15)}</div>
-                    <div style="font-size: 8px;">৳ ${product.price.toLocaleString()}</div>
-                    ${barcodeSvgHtml}
-                </div>
-            `;
-
-            // Use the existing print function with special print class
-            launchPrint('বারকোড লেবেল', printContent, 'barcode-label-print');
+            // Use 'barcode-label-print-multiple' class for the specialized printing style
+            launchPrint('বারকোড লেবেল', printContent, 'barcode-label-print-multiple');
         }
 
 
@@ -2536,13 +2602,13 @@
                 products = productsData;
                 suppliers = suppliersData;
                 
-                // ধাপ ১.৩: ইন্টারনেট/সার্ভিস গ্রাহকদের বাদ দেওয়া হয়েছে
+                // ইন্টারনেট/সার্ভিস গ্রাহকদের বাদ দেওয়া হয়েছে
                 customers = customersData.filter(c => c.customerCategory !== 'internet' && c.customerCategory !== 'service'); 
                 
                 users = usersData;
                 sales = salesData;
-                dues = duesData.filter(d => d.billType !== 'internet' && d.billType !== 'service'); // ধাপ ১.৩: বকেয়া থেকেও বিলিং এন্ট্রি বাদ
-                ledgerEntries = ledgerEntriesData.filter(l => !l.category.includes('_bill_collection')); // ধাপ ১.৩: লেজার এন্ট্রি থেকেও বিলিং এন্ট্রি বাদ
+                dues = duesData.filter(d => d.billType !== 'internet' && d.billType !== 'service'); // বকেয়া থেকেও বিলিং এন্ট্রি বাদ
+                ledgerEntries = ledgerEntriesData.filter(l => !l.category.includes('_bill_collection')); // লেজার এন্ট্রি থেকেও বিলিং এন্ট্রি বাদ
                 purchaseHistory = purchaseHistoryData;
                 supplierReturns = supplierReturnsData;
 
@@ -2590,8 +2656,6 @@
             populateCategoryFilter();
             renderSupplierList();
             renderCustomerList();
-            // renderIspCustomerList(); // DELETED (ধাপ ১.৩)
-            // renderServiceCustomerList(); // DELETED (ধাপ ১.৩)
             populateSupplierDatalist();
             renderSalesReport();
             populateSellerFilter();
@@ -2600,10 +2664,9 @@
             populateLedgerCategoryFilter();
             renderUserList();
             updateUserProfileDisplay();
-            // renderSNConfigUI(); // SN Config UI সরানো হয়েছে
         }
 
-        // --- UI Element References (বিলিং সংক্রান্ত রেফারেন্সগুলো মুছে ফেলা হয়েছে) ---
+        // --- UI Element References ---
         const loginContainer = document.getElementById('login-container');
         const appContainer = document.getElementById('app-container');
         const loginForm = document.getElementById('login-form');
@@ -2629,8 +2692,6 @@
         const customerManagementSection = document.getElementById('customer-management-section');
         const usersSection = document.getElementById('users-section');
         const settingsSection = document.getElementById('settings-section');
-        // const internetBillingSection = document.getElementById('internet-billing-section'); // DELETED (ধাপ ১.৩)
-        // const serviceBillingSection = document.getElementById('service-billing-section'); // DELETED (ধাপ ১.৩)
 
         // Product Section Elements
         const addProductBtn = document.getElementById('add-product-btn');
@@ -2779,9 +2840,6 @@
         const shopInfoForm = document.getElementById('shop-info-form');
         const resetAllDataBtn = document.getElementById('reset-all-data-btn');
         
-        // ধাপ ২.২: নতুন সেটিং কনফিগারেশন এর রেফারেন্সগুলো সরানো হয়েছে
-
-
         // Subscription and Data Management Elements
         const backupDataBtn = document.getElementById('backup-data-btn');
         const importDataInput = document.getElementById('import-data-input');
@@ -2858,8 +2916,6 @@
                 'suppliers': 'সাপ্লায়ার',
                 'pos': 'বিক্রয় (POS)',
                 'sales': 'বিক্রয় রিপোর্ট',
-                // 'internet-billing': 'ইন্টারনেট বিল', // DELETED (ধাপ ১.৩)
-                // 'service-billing': 'সার্ভিস বিল', // DELETED (ধাপ ১.৩)
                 'dues': 'কাস্টমার বাকি',
                 'returns': 'ফেরত পণ্য',
                 'ledger': 'লেজার',
@@ -2912,21 +2968,10 @@
                 customerPurchaseHistoryDetails.style.display = 'none';
             } else if(sectionId === 'customer-management') {
                 renderCustomerList();
-            // } else if (sectionId === 'internet-billing') { // DELETED (ধাপ ১.৩)
-            //     renderIspCustomerList(); // DELETED (ধাপ ১.৩)
-            //     const today = new Date(); // DELETED (ধাপ ১.৩)
-            //     const monthStr = (today.getMonth() + 1).toString().padStart(2, '0'); // DELETED (ধাপ ১.৩)
-            //     billMonthGeneratorInput.value = `${today.getFullYear()}-${monthStr}`; // DELETED (ধাপ ১.৩)
-            // } else if (sectionId === 'service-billing') { // DELETED (ধাপ ১.৩)
-            //     renderServiceCustomerList(); // DELETED (ধাপ ১.৩)
-            //     const today = new Date(); // DELETED (ধাপ ১.৩)
-            //     const monthStr = (today.getMonth() + 1).toString().padStart(2, '0'); // DELETED (ধাপ ১.৩)
-            //     serviceBillMonthGeneratorInput.value = `${today.getFullYear()}-${monthStr}`; // DELETED (ধাপ ১.৩)
             } else if (sectionId === 'users') {
                 renderUserList();
             } else if (sectionId === 'settings') {
                 updateSubscriptionDisplay();
-                // renderSNConfigUI(); // SN Config UI সরানো হয়েছে
             }
         }
 
@@ -3051,8 +3096,6 @@
             document.getElementById('nav-customer-data').style.display = 'list-item';
             document.getElementById('nav-customer-management').style.display = 'list-item';
             document.getElementById('nav-settings').style.display = 'list-item';
-            // document.getElementById('nav-internet-billing').style.display = 'list-item'; // DELETED (ধাপ ১.১)
-            // document.getElementById('nav-service-billing').style.display = 'list-item'; // DELETED (ধাপ ১.১)
 
             if (role === 'admin') {
                 document.getElementById('nav-users').style.display = 'list-item';
@@ -3092,7 +3135,7 @@
         }
 
         // --- Product Management ---
-        // ধাপ ২.৫: পণ্য সার্চ ফাংশন আপডেট করা হয়েছে
+        // পণ্য সার্চ ফাংশন আপডেট করা হয়েছে
         function renderProductList(filterText = '', categoryFilter = '') {
             productList.innerHTML = '';
             let filteredProducts = products;
@@ -3130,7 +3173,12 @@
                     <p class="stock-info">স্টক: ${product.stock} ${product.unit || ''}</p>
                     <div class="table-action-buttons">
                         <button data-id="${product.id}" class="edit-product-btn edit-btn"><i class="fas fa-edit"></i> সম্পাদনা</button>
-                        <button data-id="${product.id}" class="print-label-btn info-btn" style="background-color: #38a169 !important;"><i class="fas fa-barcode"></i> প্রিন্ট লেবেল</button>
+                    </div>
+                    <div class="print-actions">
+                        <input type="number" value="1" min="1" max="${product.stock || 1}" style="width: 50px;" class="print-qty-input">
+                        <button data-id="${product.id}" class="print-label-btn info-btn" title="বারকোড লেবেল প্রিন্ট করুন"><i class="fas fa-barcode"></i> প্রিন্ট</button>
+                    </div>
+                    <div class="table-action-buttons">
                         <button data-id="${product.id}" class="delete-product-btn danger-btn"><i class="fas fa-trash-alt"></i> মুছুন</button>
                     </div>
                 `;
@@ -3145,8 +3193,14 @@
             document.querySelectorAll('.edit-product-btn').forEach(button => {
                 button.addEventListener('click', (e) => editProduct(e.target.dataset.id));
             });
-            document.querySelectorAll('.print-label-btn').forEach(button => {
-                button.addEventListener('click', (e) => printBarcodeLabel(e.target.dataset.id)); // ধাপ ২.৪
+            document.querySelectorAll('.product-card').forEach(card => {
+                const printBtn = card.querySelector('.print-label-btn');
+                printBtn.addEventListener('click', (e) => {
+                    const productId = e.currentTarget.dataset.id;
+                    const quantityInput = e.currentTarget.parentNode.querySelector('.print-qty-input');
+                    const quantity = parseInt(quantityInput.value) || 1;
+                    printBarcodeLabel(productId, quantity); // Pass quantity
+                });
             });
             document.querySelectorAll('.delete-product-btn').forEach(button => {
                 button.addEventListener('click', (e) => deleteProduct(e.target.dataset.id));
@@ -3172,7 +3226,7 @@
                 addProductForm.dataset.originalStock = "0";
                 document.getElementById('product-stock').value = 0;
                 productPurchasePriceInput.value = 0;
-                document.getElementById('product-serial').value = 'স্বয়ংক্রিয়ভাবে তৈরি হবে'; // ধাপ ২.৩
+                document.getElementById('product-serial').value = 'স্বয়ংক্রিয়ভাবে তৈরি হবে'; 
                 populateSupplierDatalist();
             } else {
                 alert('আপনার নতুন পণ্য যোগ করার অনুমতি নেই।');
@@ -3211,7 +3265,7 @@
                 return;
             }
             
-            // ধাপ ২.৩: নতুন SN জেনারেশন (সরলীকৃত)
+            // নতুন SN জেনারেশন
             if (!editingId) {
                 newProductData.serialNumber = generateProductSN(id);
             } else {
@@ -3295,14 +3349,13 @@
 
 
         function editProduct(id) {
-            // Edit is now allowed for non-admin but key fields should be locked if needed
             const product = products.find(p => p.id === id);
             if (product) {
                 addProductFormContainer.style.display = 'block';
                 populateSupplierDatalist();
                 document.getElementById('product-name').value = product.name;
                 document.getElementById('product-category').value = product.category || '';
-                document.getElementById('product-serial').value = product.serialNumber || 'N/A'; // ধাপ ২.৩: SN দেখানো
+                document.getElementById('product-serial').value = product.serialNumber || 'N/A'; // SN দেখানো
                 document.getElementById('product-unit').value = product.unit || '';
                 document.getElementById('product-stock').value = product.stock || 0;
                 productPurchasePriceInput.value = product.purchasePrice || 0;
@@ -3834,7 +3887,7 @@
 
         // --- POS (Point of Sale) Management ---
         
-        // ধাপ ২.৬: POS সার্চে স্ক্যানিং যোগ করা হয়েছে
+        // POS সার্চে স্ক্যানিং যোগ করা হয়েছে
         posProductSearch.addEventListener('keyup', (e) => {
             const searchText = e.target.value.trim();
             if (e.key === 'Enter' && searchText) {
@@ -3868,7 +3921,7 @@
                 return;
             }
 
-            // ধাপ ২.৫: SN সার্চ সহ আপডেট
+            // SN সার্চ সহ আপডেট
             const filtered = products.filter(p =>
                 p.name.toLowerCase().includes(lowerSearchText) || 
                 p.id.toLowerCase().includes(lowerSearchText) ||
@@ -3914,7 +3967,7 @@
 
         posAddToCartBtn.addEventListener('click', () => {
             const productNameOrId = posProductSearch.value;
-            const product = products.find(p => p.name === productNameOrId || p.id === productNameOrId || (p.serialNumber && p.serialNumber.toLowerCase() === productNameOrId.toLowerCase())); // ধাপ ২.৬: SN দিয়ে সার্চ যোগ
+            const product = products.find(p => p.name === productNameOrId || p.id === productNameOrId || (p.serialNumber && p.serialNumber.toLowerCase() === productNameOrId.toLowerCase())); // SN দিয়ে সার্চ যোগ
 
             if (!product) {
                 alert('পণ্য খুঁজে পাওয়া যায়নি।');
@@ -4047,21 +4100,48 @@
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
                     }
-                     #print-area.barcode-label-print {
-                        width: 40mm !important;
-                        height: 25mm !important;
-                        position: absolute;
-                        left: 0;
-                        top: 0;
-                        padding: 5px;
+                     #print-area.barcode-label-print-multiple {
+                        padding: 0;
+                        width: 100%; 
+                        height: auto;
                         font-size: 8px;
-                        overflow: hidden;
+                        overflow: visible;
+                        display: flex;
+                        flex-wrap: wrap;
+                        justify-content: flex-start;
+                        align-items: flex-start;
                     }
-                    #print-area.barcode-label-print svg {
+                    #print-area.barcode-label-print-multiple .single-barcode-label {
+                        width: 40mm !important; /* Fixed width, adjust as needed for your printer */
+                        height: 25mm !important; /* Fixed height, adjust as needed for your printer */
+                        box-sizing: border-box;
+                        border: 1px solid #000 !important;
+                        margin: 1mm; /* Small margin for cutting */
+                        padding: 2px;
+                        display: block;
+                        page-break-inside: avoid;
+                        float: left;
+                        color: black !important;
+                        background: white !important;
+                    }
+                    #print-area.barcode-label-print-multiple .single-barcode-label * {
+                        visibility: visible;
+                        color: black !important;
+                        background: white !important;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                     #print-area.barcode-label-print-multiple .single-barcode-label svg {
                         max-width: 100% !important;
                         height: auto !important;
                     }
                     body { margin: 0; }
+                    /* General Print Styles for Bills/Reports */
+                     #print-area {
+                        padding: 20px;
+                        box-sizing: border-box;
+                        font-family: 'monospace', 'Courier New', Courier, sans-serif; 
+                    }
                 }
                 body { 
                     font-family: 'monospace', 'Courier New', Courier, sans-serif; 
@@ -4707,7 +4787,6 @@
                 payBtn.addEventListener('click', () => openPayDueModal(due));
                 actionCell.appendChild(payBtn);
 
-                // DELETED: Bill print buttons for internet/service (ধাপ ১.৩)
             });
         }
 
@@ -5738,15 +5817,12 @@
             }
         }
         
-        // --- SN/Barcode Configuration Management (সরানো হয়েছে) ---
+        // --- Settings Utilities ---
         async function saveSettings(message) {
             await db.put('settings', shopSettings);
             updateAllUI();
             showMessage(document.getElementById('backup-status'), message, true);
         }
-
-        // renderSNConfigUI function removed, as it's no longer needed.
-
 
         // --- User Management (Admin Only) ---
         function renderUserList() {
